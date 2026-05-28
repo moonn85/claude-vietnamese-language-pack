@@ -239,7 +239,7 @@ sudo /usr/bin/python3 ./LanguagePack.mac.py --extract --app /Applications/Claude
 
 ## 许可
 
-仅供个人学习使用。Claude Desktop 是 Anthropic 的产品，本项目与 Anthropic 无关佬友。。
+仅供个人学习使用。Claude Desktop 是 Anthropic 的产品，本项目与 Anthropic 无关。
 
 本项目采用 [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0)（CC BY-NC-SA 4.0）授权。
 
