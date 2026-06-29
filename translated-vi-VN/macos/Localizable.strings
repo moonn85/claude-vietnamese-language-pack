@@ -1,0 +1,113 @@
+/* No comment provided by engineer. */
+"  to stop" = "  dừng lại";
+
+/* No comment provided by engineer. */
+"  to stop." = "  để dừng lại.";
+
+/* No comment provided by engineer. */
+" from Claude" = " từ Claude";
+
+/* Context pill for attaching a file */
+"Attach a file" = "Đính kèm tập tin";
+
+/* Cancel modal button */
+"Cancel" = "Hủy";
+
+/* Title for modal asking for accessbility permissions
+   Title for modal asking for accessibility permissions */
+"Claude needs Accessibility access so you can attach files" = "Claude cần quyền truy cập Trợ năng để bạn có thể đính kèm tệp";
+
+/* Title for modal asking for screen capture permissions */
+"Claude needs Screen Capture access so you can share screenshots" = "Claude cần quyền truy cập Chụp ảnh màn hình để bạn có thể chia sẻ ảnh chụp màn hình";
+
+/* Tooltip for screenshot capture mode */
+"Click or drag to take a screenshot" = "Nhấp hoặc kéo để chụp ảnh màn hình";
+
+/* Continue modal button */
+"Continue" = "Tiếp tục";
+
+/* Subtitle shown in the shutdown panel while the VM is stopping */
+"Cowork is taking a moment to cleanly exit. This may take up to a minute." = "Cowork đang mất một chút thời gian để thoát ra một cách sạch sẽ. Việc này có thể mất tới một phút.";
+
+/* No comment provided by engineer. */
+"Drag to take a screenshot" = "Kéo để chụp ảnh màn hình";
+
+/* Title shown in the shutdown panel while the VM is stopping */
+"Finishing up" = "Đang hoàn thiện";
+
+/* Placeholder for quick entry text input for existing chat */
+"Keep chatting with Claude about..." = "Tiếp tục trò chuyện với Claude về...";
+
+/* No comment provided by engineer. */
+"Needs additional permission" = "Cần có sự cho phép bổ sung";
+
+/* Heading for when quick entry will be sent to a new chat */
+"New Chat" = "Trò chuyện mới";
+
+/* Error message shown when user is logged out */
+"Not currently connected to claude.ai" = "Hiện không kết nối với claude.ai";
+
+/* No comment provided by engineer. */
+"Not now" = "Không phải bây giờ";
+
+/* No comment provided by engineer. */
+"Open in main window" = "Mở trong cửa sổ chính";
+
+/* Body for modal asking for accessbility permissions
+   Body for modal asking for accessibility permissions */
+"Open System Settings and enable Accessibility access for Claude." = "Mở Cài đặt hệ thống và bật quyền truy cập Trợ năng cho Claude.";
+
+/* Body for modal asking for screen capture permissions */
+"Open System Settings and enable Screen Capture access for Claude." = "Mở Cài đặt hệ thống và bật quyền truy cập Chụp ảnh màn hình cho Claude.";
+
+/* Name of pasted image */
+"Pasted Image" = "Đã dán hình ảnh";
+
+/* Error message shown to users for short quick entry messages */
+"Quick access prompts must be at least 3 characters" = "Lời nhắc truy cập nhanh phải có ít nhất 3 ký tự";
+
+/* No comment provided by engineer. */
+"Quickly share content with Claude" = "Nhanh chóng chia sẻ nội dung với Claude";
+
+/* Heading for list of recent conversations to send quick entry input to */
+"Recent" = "Gần đây";
+
+/* No comment provided by engineer. */
+"Remove" = "Xóa";
+
+/* No comment provided by engineer. */
+"Remove " = "Xóa ";
+
+/* No comment provided by engineer. */
+"Screen Recording Permission Required" = "Cần có quyền ghi màn hình";
+
+/* No comment provided by engineer. */
+"Send " = "Gửi ";
+
+/* No comment provided by engineer. */
+"Send a screenshot of " = "Gửi ảnh chụp màn hình của ";
+
+/* Menu option for when quick entry will be sent to a new chat */
+"Send to new chat" = "Gửi tới cuộc trò chuyện mới";
+
+/* No comment provided by engineer. */
+"Speak to Claude, then press  " = "Nói chuyện với Claude rồi nhấn  ";
+
+/* Context pill for capturing the screen */
+"Take a screenshot" = "Chụp ảnh màn hình";
+
+/* No comment provided by engineer. */
+"To capture screenshots, Clod needs permission to record your screen." = "Để chụp ảnh màn hình, Clod cần có quyền ghi lại màn hình của bạn.";
+
+/* Text shown while audio is being transcribed */
+"Transcribing..." = "Phiên âm...";
+
+/* Context pill to enable accessibility permission */
+"Turn on file sharing" = "Bật chia sẻ file";
+
+/* No comment provided by engineer. */
+"Turn on screenshots" = "Bật ảnh chụp màn hình";
+
+/* Placeholder for quick entry text input */
+"What can I help you with today?" = "Hôm nay tôi có thể giúp gì cho bạn?";
+

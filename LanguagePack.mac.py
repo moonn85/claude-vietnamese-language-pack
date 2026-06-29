@@ -18,17 +18,17 @@ from typing import Any
 
 
 APP_DEFAULT = Path("/Applications/Claude.app")
-LANG_CODE = "zh-CN"
+LANG_CODE = "vi-VN"
 LANG_FALLBACK = "en-US"
 
 ROOT = Path(__file__).resolve().parent
-TRANSLATED_ROOT = ROOT / "translated-zh-CN"
+TRANSLATED_ROOT = ROOT / "translated-vi-VN"
 EXTRACTED_ROOT = ROOT / "extracted-en-US"
 TEMPLATE_ROOT = ROOT / "translation-template"
 
-FRONTEND_TRANSLATION = TRANSLATED_ROOT / "ion-dist" / "zh-CN.json"
-DESKTOP_TRANSLATION = TRANSLATED_ROOT / "desktop-shell" / "zh-CN.json"
-STATSIG_TRANSLATION = TRANSLATED_ROOT / "statsig" / "zh-CN.json"
+FRONTEND_TRANSLATION = TRANSLATED_ROOT / "ion-dist" / f"{LANG_CODE}.json"
+DESKTOP_TRANSLATION = TRANSLATED_ROOT / "desktop-shell" / f"{LANG_CODE}.json"
+STATSIG_TRANSLATION = TRANSLATED_ROOT / "statsig" / f"{LANG_CODE}.json"
 MACOS_TRANSLATION = TRANSLATED_ROOT / "macos" / "Localizable.strings"
 
 CONTENTS_REL = Path("Contents")
@@ -38,8 +38,8 @@ FRONTEND_ASSETS_REL = RESOURCES_REL / "ion-dist" / "assets" / "v1"
 STATSIG_REL = FRONTEND_I18N_REL / "statsig"
 
 CONFIG_REL = Path("Library") / "Application Support" / "Claude" / "config.json"
-BACKUP_GLOB = "Claude.backup-before-zh-CN-*.app"
-BACKUP_NAME_PREFIX = "Claude.backup-before-zh-CN-"
+BACKUP_GLOB = f"Claude.backup-before-{LANG_CODE}-*.app"
+BACKUP_NAME_PREFIX = f"Claude.backup-before-{LANG_CODE}-"
 
 LOCALIZABLE_SOURCE_CANDIDATES = (
     RESOURCES_REL / "en.lproj" / "Localizable.strings",
@@ -47,23 +47,34 @@ LOCALIZABLE_SOURCE_CANDIDATES = (
     RESOURCES_REL / "en-US.lproj" / "Localizable.strings",
     RESOURCES_REL / "English.lproj" / "Localizable.strings",
 )
-LOCALIZABLE_TARGET_FOLDERS = ("zh-CN.lproj", "zh_CN.lproj")
+LOCALIZABLE_TARGET_FOLDERS = ("vi-VN.lproj", "vi_VN.lproj")
 
 LANG_WHITELIST_OLD = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"]'
-LANG_WHITELIST_NEW = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","zh-CN"]'
+LANG_WHITELIST_NEW = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","vi-VN"]'
 LANG_WHITELIST_REGEX = re.compile(r'((?:\w+)=\["en-US"(?:,"[^"]+")+)\]')
-BACKUP_TIMESTAMP_RE = re.compile(r"^Claude\.backup-before-zh-CN-(\d{8}-\d{6})(?:-\d+)?\.app$")
+BACKUP_TIMESTAMP_RE = re.compile(rf"^Claude\.backup-before-{re.escape(LANG_CODE)}-(\d{{8}}-\d{{6}})(?:-\d+)?\.app$")
 
 HARDCODED_FRONTEND_REPLACEMENTS = {
-    '"New task"': '"新建任务"',
-    '"Projects"': '"项目"',
-    '"Scheduled"': '"计划任务"',
-    '"Customize"': '"个性化"',
-    '"Drag to pin"': '"拖动以固定"',
-    '"Drop here"': '"拖到这里"',
-    '"Let go"': '"松手"',
-    '"Recents"': '"最近使用"',
-    '"View all"': '"查看全部"',
+    '"New task"': '"Tác vụ mới"',
+    '"Projects"': '"Dự án"',
+    '"Scheduled"': '"Đã lên lịch"',
+    '"Customize"': '"Tùy chỉnh"',
+    '"Drag to pin"': '"Kéo để ghim"',
+    '"Drop here"': '"Thả vào đây"',
+    '"Let go"': '"Thả ra"',
+    '"Recents"': '"Gần đây"',
+    '"View all"': '"Xem tất cả"',
+}
+
+ADHOC_RESTRICTED_ENTITLEMENTS = {
+    "com.apple.application-identifier",
+    "com.apple.developer.team-identifier",
+    "keychain-access-groups",
+}
+
+ADHOC_REQUIRED_RUNTIME_ENTITLEMENTS = {
+    "com.apple.security.cs.allow-jit": True,
+    "com.apple.security.cs.disable-library-validation": True,
 }
 
 
@@ -193,6 +204,23 @@ def load_entitlements(path: Path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def sanitize_entitlements_for_adhoc(
+    entitlements: dict[str, Any],
+    *,
+    force_runtime_entitlements: bool = False,
+) -> dict[str, Any]:
+    sanitized = {
+        key: value
+        for key, value in entitlements.items()
+        if key not in ADHOC_RESTRICTED_ENTITLEMENTS
+    }
+
+    if sanitized or force_runtime_entitlements:
+        sanitized.update(ADHOC_REQUIRED_RUNTIME_ENTITLEMENTS)
+
+    return sanitized
+
+
 def chown_if_possible(path: Path) -> None:
     sudo_uid = os.environ.get("SUDO_UID")
     sudo_gid = os.environ.get("SUDO_GID")
@@ -216,7 +244,7 @@ def ensure_translation_assets() -> None:
 
 def copy_app_to_workspace(source_app: Path) -> Path:
     require_directory(source_app, label="Claude.app")
-    temp_root = Path(tempfile.mkdtemp(prefix="claude-zh-cn-macos."))
+    temp_root = Path(tempfile.mkdtemp(prefix="claude-vi-vn-macos."))
     patched_app = temp_root / "Claude.app"
     print(f"  Copying app to temp workspace: {patched_app}")
     run(["ditto", str(source_app), str(patched_app)])
@@ -232,9 +260,9 @@ def patch_language_whitelist(app_path: Path) -> None:
     assets_dir = app_path / FRONTEND_ASSETS_REL
     require_directory(assets_dir, label="Frontend assets directory")
 
-    js_files = sorted(assets_dir.glob("index-*.js"))
+    js_files = sorted(assets_dir.glob("*.js"))
     if not js_files:
-        raise SystemExit(f"Could not find index-*.js under: {assets_dir}")
+        raise SystemExit(f"Could not find frontend JS files under: {assets_dir}")
 
     patched_files = 0
     already_registered = 0
@@ -248,8 +276,8 @@ def patch_language_whitelist(app_path: Path) -> None:
             write_text(js_file, content.replace(LANG_WHITELIST_OLD, LANG_WHITELIST_NEW, 1))
             patched_files += 1
             continue
-        patched = LANG_WHITELIST_REGEX.sub(r'\1,"zh-CN"]', content, count=1)
-        if patched != content and '"zh-CN"' in patched:
+        patched = LANG_WHITELIST_REGEX.sub(rf'\1,"{LANG_CODE}"]', content, count=1)
+        if patched != content and f'"{LANG_CODE}"' in patched:
             write_text(js_file, patched)
             patched_files += 1
 
@@ -350,11 +378,11 @@ def find_localizable_strings_source(app_path: Path) -> Path:
     raise SystemExit("Could not find Localizable.strings in Claude.app")
 
 
-def sign_path(path: Path, entitlements_dir: Path, *, force_outer_entitlements: bool = False) -> None:
-    entitlements = load_entitlements(path)
-    if entitlements or force_outer_entitlements:
-        entitlements = dict(entitlements)
-        entitlements["com.apple.security.cs.disable-library-validation"] = True
+def sign_path(path: Path, entitlements_dir: Path, *, force_runtime_entitlements: bool = False) -> None:
+    entitlements = sanitize_entitlements_for_adhoc(
+        load_entitlements(path),
+        force_runtime_entitlements=force_runtime_entitlements,
+    )
 
     cmd = [
         "codesign",
@@ -389,7 +417,7 @@ def is_signable_file(path: Path) -> bool:
 def resign_app(app_path: Path) -> None:
     print("  Re-signing patched app")
     contents_dir = app_path / CONTENTS_REL
-    entitlements_dir = Path(tempfile.mkdtemp(prefix="claude-zh-cn-entitlements."))
+    entitlements_dir = Path(tempfile.mkdtemp(prefix="claude-vi-vn-entitlements."))
 
     bundle_targets: list[Path] = []
     file_targets: list[Path] = []
@@ -409,12 +437,13 @@ def resign_app(app_path: Path) -> None:
         sign_path(file_path, entitlements_dir)
     for bundle_path in sorted(bundle_targets, key=lambda item: len(item.parts), reverse=True):
         sign_path(bundle_path, entitlements_dir)
-    sign_path(app_path, entitlements_dir, force_outer_entitlements=True)
+    sign_path(app_path, entitlements_dir, force_runtime_entitlements=True)
 
 
 def clear_quarantine(app_path: Path) -> None:
     run(["xattr", "-dr", "com.apple.quarantine", str(app_path)], check=False)
-    print("  Cleared quarantine attribute")
+    run(["xattr", "-cr", str(app_path)], check=False)
+    print("  Cleared extended attributes")
 
 
 def verify_signature(app_path: Path) -> None:
@@ -428,14 +457,25 @@ def verify_signature(app_path: Path) -> None:
     print("  codesign verification passed")
 
 
-def verify_outer_entitlements(app_path: Path, expected_entitlements: dict[str, Any]) -> None:
+def verify_outer_entitlements(app_path: Path, original_entitlements: dict[str, Any]) -> None:
     signed = load_entitlements(app_path)
-    for key, value in expected_entitlements.items():
+    for key, value in ADHOC_REQUIRED_RUNTIME_ENTITLEMENTS.items():
         if signed.get(key) != value:
-            raise SystemExit(f"Outer app entitlement was not preserved: {key}")
-    if signed.get("com.apple.security.cs.disable-library-validation") is not True:
-        raise SystemExit("Outer app is missing com.apple.security.cs.disable-library-validation after re-signing.")
-    print("  Outer app entitlements preserved")
+            raise SystemExit(f"Outer app is missing required runtime entitlement: {key}")
+
+    restricted = sorted(set(signed) & ADHOC_RESTRICTED_ENTITLEMENTS)
+    if restricted:
+        raise SystemExit(
+            "Outer app still contains Team ID-bound entitlements after ad-hoc signing: "
+            + ", ".join(restricted)
+        )
+
+    preserved = sorted(
+        key
+        for key in original_entitlements
+        if key in signed and key not in ADHOC_RESTRICTED_ENTITLEMENTS
+    )
+    print(f"  Outer app entitlements sanitized ({len(preserved)} non-restricted entitlement(s) preserved)")
 
 
 def update_user_locale(user_home: Path, locale: str, *, dry_run: bool) -> None:
@@ -539,32 +579,38 @@ def restore_backup(app_path: Path, backup_path: Path, *, dry_run: bool) -> None:
 
 
 def launch_claude(app_path: Path) -> None:
-    run(["open", "-a", str(app_path)], check=False)
+    run(["open", str(app_path)], check=False)
     print("  Claude launched")
 
 
 def verify_translation_registration(app_path: Path) -> None:
-    zh_frontend = app_path / FRONTEND_I18N_REL / f"{LANG_CODE}.json"
-    require_file(zh_frontend)
+    frontend_locale = app_path / FRONTEND_I18N_REL / f"{LANG_CODE}.json"
+    fallback_locale = app_path / FRONTEND_I18N_REL / f"{LANG_FALLBACK}.json"
+    require_file(frontend_locale)
 
-    values = [value for value in load_json(zh_frontend).values() if isinstance(value, str)]
-    chinese_count = sum(1 for value in values if re.search(r"[\u4e00-\u9fff]", value))
-    print(f"  Verified zh-CN frontend locale: {chinese_count}/{len(values)} string values contain Chinese")
+    translated = load_json(frontend_locale)
+    fallback = load_json(fallback_locale) if fallback_locale.is_file() else {}
+    changed_count = sum(
+        1
+        for key, value in translated.items()
+        if isinstance(value, str) and isinstance(fallback.get(key), str) and value != fallback[key]
+    )
+    print(f"  Verified {LANG_CODE} frontend locale: {changed_count}/{len(translated)} strings differ from {LANG_FALLBACK}")
 
-    js_files = sorted((app_path / FRONTEND_ASSETS_REL).glob("index-*.js"))
+    js_files = sorted((app_path / FRONTEND_ASSETS_REL).glob("*.js"))
     if not js_files:
         raise SystemExit("Could not re-check language whitelist after patching.")
 
     if not any(LANG_CODE in read_text(js_file) for js_file in js_files):
-        raise SystemExit("zh-CN was not found in the patched frontend bundle.")
-    print("  Verified language whitelist contains zh-CN")
+        raise SystemExit(f"{LANG_CODE} was not found in the patched frontend bundle.")
+    print(f"  Verified language whitelist contains {LANG_CODE}")
 
 
 def install_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, launch: bool) -> None:
     ensure_translation_assets()
     require_directory(app_path, label="Claude.app")
 
-    print_step("=== macOS 安装 Claude 中文语言包 ===")
+    print_step("=== Cài gói tiếng Việt cho Claude trên macOS ===")
     print(f"Target app: {app_path}")
     print(f"User home: {user_home}")
     if dry_run:
@@ -572,16 +618,16 @@ def install_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, lau
 
     original_entitlements = load_entitlements(app_path)
 
-    print_step("[1/6] 退出 Claude")
+    print_step("[1/6] Thoát Claude")
     if dry_run:
         print("  Skipped because dry-run does not touch the source app")
     else:
         quit_claude()
 
-    print_step("[2/6] 复制 Claude.app 到临时工作区")
+    print_step("[2/6] Sao chép Claude.app vào vùng làm việc tạm")
     patched_app = copy_app_to_workspace(app_path)
 
-    print_step("[3/6] 写入 zh-CN 资源并补丁前端")
+    print_step(f"[3/6] Ghi tài nguyên {LANG_CODE} và vá frontend")
     patch_language_whitelist(patched_app)
     patch_hardcoded_frontend_strings(patched_app)
     install_frontend_locale(patched_app)
@@ -589,18 +635,18 @@ def install_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, lau
     install_statsig_locale(patched_app)
     install_localizable_strings(patched_app)
 
-    print_step("[4/6] 重签名并校验")
+    print_step("[4/6] Ký lại ứng dụng và kiểm tra")
     resign_app(patched_app)
     clear_quarantine(patched_app)
     verify_signature(patched_app)
     verify_outer_entitlements(patched_app, original_entitlements)
     verify_translation_registration(patched_app)
 
-    print_step("[5/6] 替换应用并写入用户配置")
+    print_step("[5/6] Thay ứng dụng và ghi cấu hình người dùng")
     backup_path = replace_with_patched_app(app_path, patched_app, dry_run=dry_run)
     update_user_locale(user_home, LANG_CODE, dry_run=dry_run)
 
-    print_step("[6/6] 完成")
+    print_step("[6/6] Hoàn tất")
     if dry_run:
         print(f"Dry-run output app: {patched_app}")
         print(f"Would keep backup name: {backup_path.name}")
@@ -612,7 +658,7 @@ def install_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, lau
 
 
 def uninstall_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, launch: bool) -> None:
-    print_step("=== macOS 卸载 Claude 中文语言包 ===")
+    print_step("=== Gỡ gói tiếng Việt cho Claude trên macOS ===")
     print(f"Target app: {app_path}")
     print(f"User home: {user_home}")
     if dry_run:
@@ -621,7 +667,7 @@ def uninstall_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, l
     backup_path = find_latest_backup(app_path)
     print(f"Latest backup: {backup_path}")
 
-    print_step("[1/4] 退出 Claude")
+    print_step("[1/4] Thoát Claude")
     if dry_run:
         print("  Skipped because dry-run does not touch the installed app")
     elif app_path.exists():
@@ -629,15 +675,15 @@ def uninstall_language_pack(*, app_path: Path, user_home: Path, dry_run: bool, l
     else:
         print("  Installed Claude.app not found; continuing with backup restore")
 
-    print_step("[2/4] 恢复最近一次完整备份")
+    print_step("[2/4] Khôi phục bản sao lưu đầy đủ gần nhất")
     restore_backup(app_path, backup_path, dry_run=dry_run)
 
-    print_step("[3/4] 切回英文配置并校验签名")
+    print_step("[3/4] Chuyển cấu hình về tiếng Anh và kiểm tra chữ ký")
     update_user_locale(user_home, LANG_FALLBACK, dry_run=dry_run)
     if not dry_run:
         verify_signature(app_path)
 
-    print_step("[4/4] 完成")
+    print_step("[4/4] Hoàn tất")
     if not dry_run and launch:
         launch_claude(app_path)
 
@@ -657,7 +703,7 @@ def extract_resource(source: Path, extracted_target: Path, template_target: Path
 def extract_english_resources(*, app_path: Path, dry_run: bool) -> None:
     require_directory(app_path, label="Claude.app")
 
-    print_step("=== macOS 提取 Claude 英文资源 ===")
+    print_step("=== Trích xuất tài nguyên tiếng Anh của Claude trên macOS ===")
     print(f"Target app: {app_path}")
     if dry_run:
         print("Mode: dry-run (no files will be written)")
@@ -667,7 +713,7 @@ def extract_english_resources(*, app_path: Path, dry_run: bool) -> None:
     statsig_source = app_path / STATSIG_REL / f"{LANG_FALLBACK}.json"
     localizable_source = find_localizable_strings_source(app_path)
 
-    print_step("[1/2] 提取 4 类原文资源")
+    print_step("[1/2] Trích xuất 4 nhóm tài nguyên gốc")
     extract_resource(
         frontend_source,
         EXTRACTED_ROOT / "ion-dist" / f"{LANG_FALLBACK}.json",
@@ -698,14 +744,14 @@ def extract_english_resources(*, app_path: Path, dry_run: bool) -> None:
         dry_run=dry_run,
     )
 
-    print_step("[2/2] 完成")
+    print_step("[2/2] Hoàn tất")
     if not dry_run:
         print(f"English resources: {EXTRACTED_ROOT}")
         print(f"Translation template: {TEMPLATE_ROOT}")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Patch Claude Desktop with zh-CN resources on macOS.")
+    parser = argparse.ArgumentParser(description=f"Patch Claude Desktop with {LANG_CODE} resources on macOS.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--uninstall", action="store_true", help="Restore the latest full Claude backup and reset locale")
     mode.add_argument("--extract", action="store_true", help="Extract current en-US resources from Claude.app")

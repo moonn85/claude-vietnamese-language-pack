@@ -11,8 +11,10 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$packDir = Join-Path $scriptDir "translated-zh-CN"
-$backupDir = Join-Path ([System.IO.Path]::GetTempPath()) "claude-zh-cn-backup"
+$locale = "vi-VN"
+$fallbackLocale = "en-US"
+$packDir = Join-Path $scriptDir "translated-vi-VN"
+$backupDir = Join-Path ([System.IO.Path]::GetTempPath()) "claude-vi-vn-backup"
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
 function Test-IsAdministrator {
@@ -48,7 +50,7 @@ function Wait-BeforeExit {
     }
 
     Write-Host ""
-    [void](Read-Host "按回车关闭窗口")
+    [void](Read-Host "Nhấn Enter để đóng cửa sổ")
 }
 
 function Write-Utf8File {
@@ -167,18 +169,18 @@ function Patch-JsLanguage {
 
     $assetsDir = Join-Path $ResourcesPath "ion-dist\assets\v1"
     if (-not (Test-Path -LiteralPath $assetsDir -PathType Container)) {
-        Write-Host "  [警告] 未找到 assets 目录，跳过 JS 补丁" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không tìm thấy thư mục assets, bỏ qua vá JS" -ForegroundColor Yellow
         return $false
     }
 
-    $jsFiles = Get-ChildItem -LiteralPath $assetsDir -Filter "index-*.js" -File -ErrorAction SilentlyContinue
+    $jsFiles = Get-ChildItem -LiteralPath $assetsDir -Filter "*.js" -File -ErrorAction SilentlyContinue
     if (-not $jsFiles) {
-        Write-Host "  [警告] 未找到 index-*.js，跳过 JS 补丁" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không tìm thấy file JS frontend, bỏ qua vá JS" -ForegroundColor Yellow
         return $false
     }
 
     $exactOld = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"]'
-    $exactNew = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","zh-CN"]'
+    $exactNew = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","vi-VN"]'
     $regex = [regex]'((?:\w+)=\["en-US"(?:,"[^"]+")+)\]'
 
     $patched = $false
@@ -187,8 +189,8 @@ function Patch-JsLanguage {
         Grant-WriteAccess -Path $jsFile.FullName
 
         $content = [System.IO.File]::ReadAllText($jsFile.FullName)
-        if ($content.Contains('"zh-CN"')) {
-            Write-Host "  已注册: $($jsFile.Name)"
+        if ($content.Contains('"vi-VN"')) {
+            Write-Host "  Đã đăng ký: $($jsFile.Name)"
             $patched = $true
             continue
         }
@@ -198,20 +200,20 @@ function Patch-JsLanguage {
         if ($content.Contains($exactOld)) {
             $newContent = $content.Replace($exactOld, $exactNew)
             Write-Utf8File -Path $jsFile.FullName -Content $newContent
-            Write-Host "  JS补丁已应用: $($jsFile.Name)"
+            Write-Host "  Đã áp dụng vá JS: $($jsFile.Name)"
             $patched = $true
             continue
         }
 
-        $newContent = $regex.Replace($content, '$1,"zh-CN"]', 1)
+        $newContent = $regex.Replace($content, '$1,"vi-VN"]', 1)
         if ($newContent -ne $content) {
             Write-Utf8File -Path $jsFile.FullName -Content $newContent
-            Write-Host "  JS补丁已应用(正则): $($jsFile.Name)"
+            Write-Host "  Đã áp dụng vá JS bằng regex: $($jsFile.Name)"
             $patched = $true
             continue
         }
 
-        Write-Host "  [警告] 未匹配到语言列表: $($jsFile.Name) (Claude 可能已更新)" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không khớp danh sách ngôn ngữ: $($jsFile.Name) (Claude có thể đã cập nhật)" -ForegroundColor Yellow
     }
 
     return $patched
@@ -224,14 +226,14 @@ function Unpatch-JsLanguage {
 
     $assetsDir = Join-Path $ResourcesPath "ion-dist\assets\v1"
     if (-not (Test-Path -LiteralPath $assetsDir -PathType Container)) {
-        Write-Host "  [警告] 未找到 assets 目录" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không tìm thấy thư mục assets" -ForegroundColor Yellow
         return
     }
 
-    $jsFiles = Get-ChildItem -LiteralPath $assetsDir -Filter "index-*.js" -File -ErrorAction SilentlyContinue
-    $exactOld = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","zh-CN"]'
+    $jsFiles = Get-ChildItem -LiteralPath $assetsDir -Filter "*.js" -File -ErrorAction SilentlyContinue
+    $exactOld = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID","vi-VN"]'
     $exactNew = 'Mz=["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"]'
-    $regex = [regex]'((?:\w+)=\[(?:"[^"]+",)+)"zh-CN"\]'
+    $regex = [regex]'((?:\w+)=\[(?:"[^"]+",)+)"vi-VN"\]'
 
     foreach ($jsFile in $jsFiles) {
         $backupPath = Join-Path $backupDir $jsFile.Name
@@ -239,39 +241,39 @@ function Unpatch-JsLanguage {
         if (Test-Path -LiteralPath $backupPath -PathType Leaf) {
             Grant-WriteAccess -Path $jsFile.FullName
             Copy-Item -LiteralPath $backupPath -Destination $jsFile.FullName -Force
-            Write-Host "  从备份恢复: $($jsFile.Name)"
+            Write-Host "  Đã khôi phục từ bản sao lưu: $($jsFile.Name)"
             continue
         }
 
         Grant-WriteAccess -Path $jsFile.FullName
         $content = [System.IO.File]::ReadAllText($jsFile.FullName)
 
-        if (-not $content.Contains('"zh-CN"')) {
-            Write-Host "  无需恢复: $($jsFile.Name)"
+        if (-not $content.Contains('"vi-VN"')) {
+            Write-Host "  Không cần khôi phục: $($jsFile.Name)"
             continue
         }
 
         if ($content.Contains($exactOld)) {
             $newContent = $content.Replace($exactOld, $exactNew)
             Write-Utf8File -Path $jsFile.FullName -Content $newContent
-            Write-Host "  语言注册已恢复: $($jsFile.Name)"
+            Write-Host "  Đã khôi phục đăng ký ngôn ngữ: $($jsFile.Name)"
             continue
         }
 
         $newContent = $regex.Replace($content, '$1]', 1)
         if ($newContent -ne $content) {
             Write-Utf8File -Path $jsFile.FullName -Content $newContent
-            Write-Host "  语言注册已恢复(正则): $($jsFile.Name)"
+            Write-Host "  Đã khôi phục đăng ký ngôn ngữ bằng regex: $($jsFile.Name)"
             continue
         }
 
-        Write-Host "  [警告] 无法移除 zh-CN: $($jsFile.Name)" -ForegroundColor Yellow
-        Write-Host "  建议重新安装 Claude Desktop" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không thể gỡ vi-VN: $($jsFile.Name)" -ForegroundColor Yellow
+        Write-Host "  Nên cài lại Claude Desktop nếu giao diện không trở về mặc định" -ForegroundColor Yellow
     }
 
     if (Test-Path -LiteralPath $backupDir -PathType Container) {
         Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
-        Write-Host "  备份已清理"
+        Write-Host "  Đã dọn bản sao lưu"
     }
 }
 
@@ -307,7 +309,7 @@ function Update-Config {
             Write-Host "  $(Split-Path $configPath -Leaf)"
         }
         catch {
-            Write-Host "  [警告] 配置更新失败: $(Split-Path $configPath -Leaf) ($($_.Exception.Message))" -ForegroundColor Yellow
+            Write-Host "  [Cảnh báo] Cập nhật cấu hình thất bại: $(Split-Path $configPath -Leaf) ($($_.Exception.Message))" -ForegroundColor Yellow
         }
     }
 }
@@ -464,23 +466,23 @@ function Restart-Claude {
 
     if (Start-ClaudeDetached -ClaudePath $claudePath) {
         Start-Sleep -Seconds 3
-        Write-Host "Claude Desktop 已重启"
+        Write-Host "Claude Desktop đã khởi động lại"
     }
     else {
-        Write-Host "  [警告] 自动启动 Claude 失败，请手动打开 Claude Desktop" -ForegroundColor Yellow
+        Write-Host "  [Cảnh báo] Không thể tự khởi động Claude, hãy mở Claude Desktop thủ công" -ForegroundColor Yellow
     }
 }
 
 function Get-RequiredTranslationFiles {
     $required = @(
-        [pscustomobject]@{ Name = "ion-dist"; Path = (Join-Path $packDir "ion-dist\zh-CN.json") },
-        [pscustomobject]@{ Name = "desktop-shell"; Path = (Join-Path $packDir "desktop-shell\zh-CN.json") },
-        [pscustomobject]@{ Name = "statsig"; Path = (Join-Path $packDir "statsig\zh-CN.json") }
+        [pscustomobject]@{ Name = "ion-dist"; Path = (Join-Path $packDir "ion-dist\$locale.json") },
+        [pscustomobject]@{ Name = "desktop-shell"; Path = (Join-Path $packDir "desktop-shell\$locale.json") },
+        [pscustomobject]@{ Name = "statsig"; Path = (Join-Path $packDir "statsig\$locale.json") }
     )
 
     foreach ($item in $required) {
         if (-not (Test-Path -LiteralPath $item.Path -PathType Leaf)) {
-            $legacyPath = Join-Path $scriptDir "$($item.Name)\zh-CN.json"
+            $legacyPath = Join-Path $scriptDir "$($item.Name)\$locale.json"
             if (Test-Path -LiteralPath $legacyPath -PathType Leaf) {
                 $item.Path = $legacyPath
             }
@@ -493,12 +495,12 @@ function Get-RequiredTranslationFiles {
 function Resolve-ClaudeResources {
     $claudePath = Find-ClaudePath
     if (-not $claudePath) {
-        throw "未检测到 Claude Desktop"
+        throw "Không tìm thấy Claude Desktop"
     }
 
     $resourcesPath = Get-ResourcesPath -ClaudePath $claudePath
     if (-not $resourcesPath) {
-        throw "未找到 resources 目录"
+        throw "Không tìm thấy thư mục resources"
     }
 
     return [pscustomobject]@{
@@ -509,14 +511,14 @@ function Resolve-ClaudeResources {
 
 function Install-LanguagePack {
     Write-Host ""
-    Write-Host "=== Claude Desktop 中文语言包安装 ==="
+    Write-Host "=== Cài gói tiếng Việt cho Claude Desktop ==="
     Write-Host ""
-    Write-Host "无需 Python，正在直接使用 PowerShell 安装。"
+    Write-Host "Không cần Python, đang cài trực tiếp bằng PowerShell."
 
     $required = Get-RequiredTranslationFiles
     foreach ($item in $required) {
         if (-not (Test-Path -LiteralPath $item.Path -PathType Leaf)) {
-            throw "缺少翻译文件: $($item.Path)"
+            throw "Thiếu file dịch: $($item.Path)"
         }
 
         $sizeKb = [math]::Floor((Get-Item -LiteralPath $item.Path).Length / 1KB)
@@ -524,12 +526,12 @@ function Install-LanguagePack {
     }
 
     Write-Host ""
-    Write-Host "[1/5] 查找 Claude Desktop..."
+    Write-Host "[1/5] Tìm Claude Desktop..."
     $resolved = Resolve-ClaudeResources
     Write-Host "  Claude: $($resolved.ClaudePath)"
 
     Write-Host ""
-    Write-Host "[2/5] 获取写入权限..."
+    Write-Host "[2/5] Lấy quyền ghi..."
     $pathsToGrant = @(
         $resolved.ResourcesPath,
         (Join-Path $resolved.ResourcesPath "ion-dist"),
@@ -545,18 +547,18 @@ function Install-LanguagePack {
 
     $assetsDir = Join-Path $resolved.ResourcesPath "ion-dist\assets\v1"
     if (Test-Path -LiteralPath $assetsDir -PathType Container) {
-        Get-ChildItem -LiteralPath $assetsDir -Filter "index-*.js" -File -ErrorAction SilentlyContinue |
+        Get-ChildItem -LiteralPath $assetsDir -Filter "*.js" -File -ErrorAction SilentlyContinue |
             ForEach-Object { Grant-WriteAccess -Path $_.FullName }
     }
 
-    Write-Host "  权限处理完成"
+    Write-Host "  Đã xử lý quyền"
 
     Write-Host ""
-    Write-Host "[3/5] 安装翻译文件..."
+    Write-Host "[3/5] Cài file dịch..."
     $targets = @(
-        [pscustomobject]@{ Source = $required[0].Path; Target = (Join-Path $resolved.ResourcesPath "ion-dist\i18n\zh-CN.json") },
-        [pscustomobject]@{ Source = $required[1].Path; Target = (Join-Path $resolved.ResourcesPath "zh-CN.json") },
-        [pscustomobject]@{ Source = $required[2].Path; Target = (Join-Path $resolved.ResourcesPath "ion-dist\i18n\statsig\zh-CN.json") }
+        [pscustomobject]@{ Source = $required[0].Path; Target = (Join-Path $resolved.ResourcesPath "ion-dist\i18n\$locale.json") },
+        [pscustomobject]@{ Source = $required[1].Path; Target = (Join-Path $resolved.ResourcesPath "$locale.json") },
+        [pscustomobject]@{ Source = $required[2].Path; Target = (Join-Path $resolved.ResourcesPath "ion-dist\i18n\statsig\$locale.json") }
     )
 
     foreach ($target in $targets) {
@@ -567,17 +569,17 @@ function Install-LanguagePack {
     }
 
     Write-Host ""
-    Write-Host "[4/5] 注册中文语言..."
+    Write-Host "[4/5] Đăng ký tiếng Việt..."
     [void](Patch-JsLanguage -ResourcesPath $resolved.ResourcesPath)
 
     Write-Host ""
-    Write-Host "[5/5] 更新配置..."
-    Update-Config -Locale "zh-CN"
+    Write-Host "[5/5] Cập nhật cấu hình..."
+    Update-Config -Locale $locale
 
     Write-Host ""
-    Write-Host "=== 语言包安装完成 ==="
+    Write-Host "=== Cài gói tiếng Việt hoàn tất ==="
     if ($NoRestart) {
-        Write-Host "请手动重启 Claude Desktop 使更改生效。"
+        Write-Host "Hãy khởi động lại Claude Desktop thủ công để áp dụng thay đổi."
     }
     else {
         Write-Host ""
@@ -587,39 +589,39 @@ function Install-LanguagePack {
 
 function Uninstall-LanguagePack {
     Write-Host ""
-    Write-Host "=== Claude Desktop 中文语言包卸载 ==="
+    Write-Host "=== Gỡ gói tiếng Việt cho Claude Desktop ==="
     Write-Host ""
 
-    Write-Host "[1/4] 查找 Claude Desktop..."
+    Write-Host "[1/4] Tìm Claude Desktop..."
     $resolved = Resolve-ClaudeResources
     Write-Host "  Claude: $($resolved.ClaudePath)"
 
     Write-Host ""
-    Write-Host "[2/4] 删除翻译文件..."
+    Write-Host "[2/4] Xóa file dịch..."
     foreach ($path in @(
-            (Join-Path $resolved.ResourcesPath "ion-dist\i18n\zh-CN.json"),
-            (Join-Path $resolved.ResourcesPath "zh-CN.json"),
-            (Join-Path $resolved.ResourcesPath "ion-dist\i18n\statsig\zh-CN.json")
+            (Join-Path $resolved.ResourcesPath "ion-dist\i18n\$locale.json"),
+            (Join-Path $resolved.ResourcesPath "$locale.json"),
+            (Join-Path $resolved.ResourcesPath "ion-dist\i18n\statsig\$locale.json")
         )) {
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             Grant-WriteAccess -Path $path
             Remove-Item -LiteralPath $path -Force
         }
     }
-    Write-Host "  翻译文件已删除"
+    Write-Host "  Đã xóa file dịch"
 
     Write-Host ""
-    Write-Host "[3/4] 恢复语言注册..."
+    Write-Host "[3/4] Khôi phục đăng ký ngôn ngữ..."
     Unpatch-JsLanguage -ResourcesPath $resolved.ResourcesPath
 
     Write-Host ""
-    Write-Host "[4/4] 恢复配置..."
-    Update-Config -Locale "en-US"
+    Write-Host "[4/4] Khôi phục cấu hình..."
+    Update-Config -Locale $fallbackLocale
 
     Write-Host ""
-    Write-Host "=== 语言包卸载完成 ==="
+    Write-Host "=== Gỡ gói tiếng Việt hoàn tất ==="
     if ($NoRestart) {
-        Write-Host "请手动重启 Claude Desktop 使更改生效。"
+        Write-Host "Hãy khởi động lại Claude Desktop thủ công để áp dụng thay đổi."
     }
     else {
         Write-Host ""
@@ -629,10 +631,10 @@ function Uninstall-LanguagePack {
 
 function Extract-EnglishFiles {
     Write-Host ""
-    Write-Host "=== Claude Desktop 英文文本提取 ==="
+    Write-Host "=== Trích xuất văn bản tiếng Anh của Claude Desktop ==="
     Write-Host ""
 
-    Write-Host "[1/3] 查找 Claude Desktop..."
+    Write-Host "[1/3] Tìm Claude Desktop..."
     $resolved = Resolve-ClaudeResources
     Write-Host "  Claude: $($resolved.ClaudePath)"
 
@@ -645,15 +647,15 @@ function Extract-EnglishFiles {
     )
 
     Write-Host ""
-    Write-Host "[2/3] 提取 en-US 原文..."
+    Write-Host "[2/3] Trích xuất nguyên văn en-US..."
     foreach ($target in $targets) {
         if (-not (Test-Path -LiteralPath $target.Source -PathType Leaf)) {
-            Write-Host "  [警告] 未找到: $($target.Source)" -ForegroundColor Yellow
+            Write-Host "  [Cảnh báo] Không tìm thấy: $($target.Source)" -ForegroundColor Yellow
             continue
         }
 
         $enOut = Join-Path $enDir "$($target.Name)\en-US.json"
-        $templateOut = Join-Path $templateDir "$($target.Name)\zh-CN.json"
+        $templateOut = Join-Path $templateDir "$($target.Name)\$locale.json"
         [System.IO.Directory]::CreateDirectory((Split-Path -Parent $enOut)) | Out-Null
         [System.IO.Directory]::CreateDirectory((Split-Path -Parent $templateOut)) | Out-Null
         Copy-Item -LiteralPath $target.Source -Destination $enOut -Force
@@ -662,17 +664,17 @@ function Extract-EnglishFiles {
     }
 
     Write-Host ""
-    Write-Host "[3/3] 提取完成"
+    Write-Host "[3/3] Trích xuất hoàn tất"
     Write-Host ""
-    Write-Host "英文原文目录: extracted-en-US/"
-    Write-Host "待翻译模板目录: translation-template/"
+    Write-Host "Thư mục nguyên văn tiếng Anh: extracted-en-US/"
+    Write-Host "Thư mục mẫu cần dịch: translation-template/"
     Write-Host ""
-    Write-Host "翻译说明:"
-    Write-Host "  1. 翻译 translation-template 目录中的 zh-CN.json"
-    Write-Host "  2. 只修改 JSON 的 value，不要修改 key"
-    Write-Host "  3. 不要删除 {count}、{name}、%s、<b>...</b> 等占位符"
-    Write-Host "  4. 翻译完成后放到 translated-zh-CN 目录"
-    Write-Host "  5. 然后运行安装中文语言包.bat 重新安装"
+    Write-Host "Ghi chú khi dịch:"
+    Write-Host "  1. Dịch các file $locale.json trong thư mục translation-template"
+    Write-Host "  2. Chỉ sửa value của JSON, không sửa key"
+    Write-Host "  3. Không xóa placeholder như {count}, {name}, %s, <b>...</b>"
+    Write-Host "  4. Sau khi dịch, đặt file vào thư mục translated-vi-VN"
+    Write-Host "  5. Chạy lại file cài gói tiếng Việt để cài bản mới"
 }
 
 $scriptArgs = @()

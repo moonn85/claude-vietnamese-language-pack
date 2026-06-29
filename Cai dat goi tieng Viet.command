@@ -6,8 +6,8 @@ SCRIPT_PATH="$SCRIPT_DIR/LanguagePack.mac.py"
 PYTHON_BIN="/usr/bin/python3"
 
 if [ ! -f "$SCRIPT_PATH" ]; then
-  echo "Internal installer script not found: $SCRIPT_PATH"
-  read -r -p "Press Enter to close..."
+  echo "Khong tim thay script cai dat noi bo: $SCRIPT_PATH"
+  read -r -p "Nhan Enter de dong..."
   exit 1
 fi
 
@@ -16,8 +16,8 @@ if [ ! -x "$PYTHON_BIN" ]; then
 fi
 
 if [ -z "${PYTHON_BIN:-}" ]; then
-  echo "python3 not found. Please install or enable the system Python 3 runtime."
-  read -r -p "Press Enter to close..."
+  echo "Khong tim thay python3. Hay cai dat hoac bat Python 3 cua he thong."
+  read -r -p "Nhan Enter de dong..."
   exit 1
 fi
 
@@ -26,7 +26,7 @@ sudo "$PYTHON_BIN" "$SCRIPT_PATH" --user-home "$HOME" --launch
 STATUS=$?
 if [ $STATUS -ne 0 ]; then
   echo
-  echo "Installer script failed."
+  echo "Script cai dat that bai."
 fi
-read -r -p "Press Enter to close..."
+read -r -p "Nhan Enter de dong..."
 exit $STATUS
