@@ -191,5 +191,4 @@ Khi dịch thủ công, chỉ sửa value của JSON, không sửa key. Không x
 
 ## Ghi Công
 
-- Gói tiếng Trung ban đầu: https://github.com/pheohu-42/Claude_zh-CN_LanguagePack
 - Ý tưởng nguyên mẫu: https://linux.do/t/topic/2040184
